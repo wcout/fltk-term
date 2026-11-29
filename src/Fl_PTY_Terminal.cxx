@@ -730,7 +730,13 @@ bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) 
   int top = history_use() - scrollbar->value();    // first displayed line
   int bot = top + display_rows();
   if (bot > (int)vt.size()) bot = vt.size();       // first line AFTER display
-
+#if 0
+  fprintf(stderr, "\ntop = %d, bottom = %d (history_use = %d, scrollbar->value() = %d\n", top, bot, history_use(), scrollbar->value());
+  fprintf(stderr, "TOP '%s'\n", vt[top].c_str());
+  for (int i = top + 1; i <= bot - 2; i++)
+    fprintf(stderr, "%03d '%s'\n", i, vt[i].c_str());
+  fprintf(stderr, "BOT '%s'\n", vt[bot - 1].c_str());
+#endif
   bool found(false);
   // determine start of search (if continued)
   int srow = row;
@@ -748,7 +754,7 @@ bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) 
         if (srow >= (int)vt.size()) return false;
       }
     }
-    //fprintf(stderr, "searching down starting at row %d, col %d\n", srow,  scol);
+    //fprintf(stderr, "searching down starting at row %d, col %d (0-based)\n", srow,  scol);
     for (int r = srow; r < (int)vt.size(); r++) {
       size_t f = vt[r].find(needle, scol);
       scol = 0;
@@ -772,7 +778,7 @@ bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) 
         if (srow < 0) return false;
       }
     }
-    //fprintf(stderr, "searching up starting at row %d, col %d\n", srow,  scol);
+    //fprintf(stderr, "searching up starting at row %d, col %d (0-based)\n", srow,  scol);
     for (int r = srow; r >= 0; --r) {
       size_t f = vt[r].rfind(needle, scol);
       scol = 32768; // start from back
@@ -785,14 +791,15 @@ bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) 
     }
   }
   if (found) {
-    // fprintf(stderr, "found '%s' at %d/%d\n", needle, row+1, col+1);
+    //fprintf(stderr, "found '%s' at %d/%d (0-based)\n", needle, row, col);
+    //fprintf(stderr, "=>  '%s [%s]'\n", vt[row].c_str(), &vt[row].c_str()[col]);
     std::string s(vt[row].substr(), 0, col);
     // the found index must be converted into a UTF8 column
     int utf_col = fl_utf_nb_char((unsigned char *)s.c_str(), s.size());
     // in order to highlight the correct word
-    select_word(row, utf_col);
+    select_word(row + hist_use_srow(), utf_col);
     if (history_lines()) { // do not reposition with single screen (e.g. alternate buffer)
-      // some magic to position the view/scrollbar
+      // some magic to position the view/scrollbar TODO: fix for edge cases
       int v = (int)vt.size() - row - 1;
       int vv = v - display_rows() / 2 + 1;
       if (vv < 0) vv = 0;

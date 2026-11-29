@@ -2272,8 +2272,6 @@ bool Fl_Terminal::selection_extend(int X,int Y) {
  */
 void Fl_Terminal::select_word(int grow, int gcol) {
   int i, c0, c1;
-  bool full = history_lines() && history_use() >= history_lines();
-  grow += full ? ring_.offset() : 0; // NOTE: clarify why?
   int r = grow, c = gcol;
   Utf8Char *row = u8c_ring_row(r);
   int n = ring_cols();
@@ -2289,8 +2287,8 @@ void Fl_Terminal::select_word(int grow, int gcol) {
     for (i=c; i<n-2; i++) if (row[i+1].text_utf8()[0]==' ') break;
     c1 = i;
   }
-  int R = full ? normalize(grow, ring_rows()) : r; // NOTE: clarify why?
-  select_.select(R, c0, R, c1);
+  r = normalize(r, ring_rows()); // NOTE: should this be done in Selection class?
+  select_.select(r, c0, r, c1);
 }
 
 /**
@@ -4780,6 +4778,7 @@ const char* Fl_Terminal::text(bool lines_below_cursor) const {
   // Start at top of 'in use' history, and walk to end of display
   int srow = hist_use_srow();                            // start row of text to return
   int erow = srow + hist_use() + disprows;               // end row of text to return
+  //DEBUG fprintf(stderr, "Fl_Terminal::text[%d, %d]\n", srow, erow);
   for (int row=srow; row<=erow; row++) {                 // walk rows
     const Utf8Char *u8c = u8c_ring_row(row);             // start of row
     int trim = 0;
