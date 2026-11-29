@@ -4223,17 +4223,16 @@ void  Fl_Terminal::hscrollbar_style(ScrollbarStyle val) {
  \param[in] grow row number
  \param[in] X, Y top left corner of the row in FLTK coordinates
 
-  Returns the actually used bg colors for this row, which are needed
-  to find a suitable fg color for each cell in the main draw method.
+  Fills the referenced bg vector with the actually used bg colors for this row,
+  which are needed to find a suitable fg color for each cell in the main draw method.
 */
-const std::vector<Fl_Color> &Fl_Terminal::draw_row_bg(int grow, int X, int Y) const {
+void Fl_Terminal::draw_row_bg(int grow, int X, int Y, std::vector<Fl_Color> &bg) const {
   int bg_h = current_style_->fontheight();
   int bg_y = Y;
   Fl_Color bg_col;
   int pwidth    = 9;
   int start_col = hscrollbar->visible() ? hscrollbar->value() : 0;
   int end_col   = disp_cols();
-  static std::vector<Fl_Color> bg;
   bg.resize(end_col - start_col);
   size_t off = 0;
   const Utf8Char *u8c = u8c_ring_row(grow) + start_col;   // start of spec'd row
@@ -4271,7 +4270,6 @@ const std::vector<Fl_Color> &Fl_Terminal::draw_row_bg(int grow, int X, int Y) co
     else bg[off++] = Fl_Group::color();
     X += pwidth;                                          // advance X to next char
   }
-  return bg;
 }
 
 // draw a wavy line between two points
@@ -4319,8 +4317,8 @@ static void draw_curly_line(int x, double y, int x1) {
 void Fl_Terminal::draw_row(int grow, int Y) const {
   // Draw background color spans, if any
   int X = scrn_.x();
-  const std::vector<Fl_Color> &bg =
-    draw_row_bg(grow, X, Y); // => the used bg colors for each cell in the row
+  std::vector<Fl_Color> bg;
+  draw_row_bg(grow, X, Y, bg); // bg holds the used bg colors for each cell in the row
   size_t off = 0;
   // Draw foreground text
   int  baseline = Y + current_style_->fontheight() - current_style_->fontdescent();
