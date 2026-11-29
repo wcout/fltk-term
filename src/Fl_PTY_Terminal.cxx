@@ -408,6 +408,9 @@ int Fl_PTY_Terminal::handle(int event) {
   }
 
   if (event == FL_KEYDOWN && pty_master_fd_ != -1) {
+    // Scroll terminal view to bottom (so input will be seen)
+    scrollbar->value(0);
+
     int key = Fl::event_key();
     int state = Fl::event_state();
 
@@ -425,9 +428,6 @@ int Fl_PTY_Terminal::handle(int event) {
        }
        return 1;
     }
-
-    // Scroll terminal view to bottom (so input will be seen)
-    scrollbar->value(0);
 
     // Catch TAB key for auto completion
     if (key == FL_Tab) {
