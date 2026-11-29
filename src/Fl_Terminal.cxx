@@ -3786,6 +3786,7 @@ void Fl_Terminal::append_utf8(const char *buf, int len/*=-1*/) {
 
   // For sure buf is now pointing at a valid char, so walk to end of buffer
   const char *p = buf;                      // ptr to walk buffer
+  last_char_.fl_font_set(*current_style_);  // pwidth() needs fl_font set
   while (len>0) {
     const int clen = fl_utf8len(*p);        // save byte length of char
     if (clen == -1) {                       // Encountered invalid UTF-8?
@@ -3827,6 +3828,7 @@ void Fl_Terminal::append_utf8(const char *buf, int len/*=-1*/) {
 */
 void Fl_Terminal::append_ascii(const char *s) {
   if (!s) return;
+  last_char_.fl_font_set(*current_style_);  // pwidth() needs fl_font set
   while ( *s ) print_char(*s++);            // handles display_modified()
   display_modified();
   if (redraw_style_ != RATE_LIMITED) {
