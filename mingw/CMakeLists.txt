@@ -3,6 +3,9 @@
 cmake_minimum_required(VERSION 3.15)
 project(FltkTerm CXX)
 
+# print out PROJECT_SOURCE_DIR
+message(STATUS "PROJECT_SOURCE_DIR: ${PROJECT_SOURCE_DIR}")
+
 # local FLTK-1.5 build (or comment out to find installed version)
 set(FLTK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../fltk-1.5/build_mingw32"
     CACHE PATH "FLTK build or installed dir")
@@ -21,9 +24,31 @@ add_compile_options(-Wall -Wunused -pedantic -fcommon -DNTDDI_VERSION=0x0A000006
 set(CMAKE_CXX_FLAGS_RELEASE "-O3")
 set(CMAKE_CXX_FLAGS_DEBUG   "-g")
 
+# try to extract git version
+find_package(Git QUIET)
+
+if(GIT_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/../.git")
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_COMMIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+else()
+    set(GIT_COMMIT_HASH "unknown")
+endif()
+
+# generates version.h in build directory
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/version.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/version.h"
+    @ONLY
+)
+
 # include paths
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..
-                    ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+                    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+                    ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 # new widgets as static library
 add_library(flterm_core STATIC

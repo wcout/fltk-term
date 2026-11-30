@@ -31,6 +31,7 @@
 #include <fstream>
 
 #include <FL/Fl_PTY_Terminal.H>
+#include "version.h"
 
 static constexpr int MaxTabs = 9;
 static inline Fl_Color xterm_rgb_color(uchar r, uchar g, uchar b) {
@@ -87,6 +88,7 @@ void parse_command_line(int argc, char *argv[]) {
                 "-g WxH ... geometry width x height chars\n"
                 "-h n ..... use n history lines\n"
                 "-t ....... don't set TERM=xterm-256color\n");
+        fprintf(stderr, "git commit hash : %s\n", GIT_COMMIT_HASH);
         fprintf(stderr, "preferences file: %s\n", fl_getenv("FLTK_TERM_TABBED_PREFS"));
         exit(0);
       }

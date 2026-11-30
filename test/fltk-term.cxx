@@ -17,6 +17,7 @@
 
 */
 #include <FL/Fl_PTY_Terminal.H>
+#include "version.h"
 #include <string>
 #include <sstream>
 #include <fstream>
@@ -105,6 +106,7 @@ void parse_command_line(int argc, char *argv[]) {
                 "-h n ..... use n history lines\n"
                 "-s ....... don't show splash screen\n"
                 "-t ....... don't set TERM=xterm-256color\n");
+        fprintf(stderr, "git commit hash : %s\n", GIT_COMMIT_HASH);
         fprintf(stderr, "preferences file: %s\n", fl_getenv("FLTK_TERM_PREFS"));
         exit(0);
       }
