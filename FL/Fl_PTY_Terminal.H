@@ -51,6 +51,7 @@ protected:
   void reset() override;
   void set_pty_size();
   virtual void notify(int reason, const std::string &buf = "") {}
+  void draw() override;
 public:
   void dump(const char *buf, size_t n);
   void input(const std::string& buffer);

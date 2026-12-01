@@ -637,6 +637,21 @@ void Fl_PTY_Terminal::toggle_default_colors() {
   redraw();
 }
 
+void Fl_PTY_Terminal::draw() {
+  Fl_Terminal::draw();
+  if (Fl::has_timeout(resize_cb, this)) {
+    // draw size information "overlay" during resize
+    fl_color(FL_BLACK);
+    fl_rectf(w() / 2 - 40, h() / 2 - 20, 80, 40);
+    fl_color(FL_WHITE);
+    fl_rect(w() / 2 - 40, h() / 2 - 20, 80, 40);
+    fl_font(FL_COURIER, 16);
+    char buf[50];
+    snprintf(buf, sizeof(buf), "%dx%d", display_columns(), display_rows());
+    fl_draw(buf, w() / 2  - fl_width(buf) / 2, h() / 2 + fl_descent());
+  }
+}
+
 // Catch GUI-Resize and pass it on to the Bash
 void Fl_PTY_Terminal::resize(int X, int Y, int W, int H) {
   Fl_Terminal::resize(X, Y, W, H);
