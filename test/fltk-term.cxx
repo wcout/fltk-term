@@ -233,6 +233,10 @@ public:
     }
     return Inherited::handle(e);
   }
+  void draw() override {
+    if (!value()) return; // don't draw when all down
+    Fl_Scrollbar::draw();
+  }
   void color(Fl_Color color, Fl_Color slider_color, Fl_Color slider_selection_color) {
     Fl_Widget::color(color, slider_color);
     slider_selection_color_ = slider_selection_color;
