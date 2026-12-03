@@ -3332,6 +3332,7 @@ cup:
             cursor_col(clamp(val1,1,dw)-1);
             break;
         }
+        clear_mouse_selection();
         break;
       case 'I':                                  // <ESC>[#I - (CHT) cursor forward tab (default=1)
         switch (clamp(tot,0,1)) {                //   │
