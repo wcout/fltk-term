@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.15)
+
 project(FltkTerm CXX)
+
+#message(STATUS "CMAKE_CXX_FLAGS_DEBUG  : ${CMAKE_CXX_FLAGS_DEBUG}")
+#message(STATUS "CMAKE_CXX_FLAGS_RELEASE: ${CMAKE_CXX_FLAGS_RELEASE}")
+#message(STATUS "Current build type     : ${CMAKE_BUILD_TYPE}")
 
 # local FLTK-1.5 build (or comment out to find installed version)
 set(FLTK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../fltk-1.5/build"
@@ -60,8 +65,17 @@ target_link_libraries(flterm_core PUBLIC fltk::fltk)
 set(APP1 fltk-term)
 set(APP2 fltk-term-tabbed)
 
+string(TOUPPER "${CMAKE_BUILD_TYPE}" BUILD_TYPE_UPPER)
+set(ALL_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${BUILD_TYPE_UPPER}}")
+string(STRIP "${ALL_CXX_FLAGS}" ALL_CXX_FLAGS)
+set(CURRENT_BUILD_TYPE "$<CONFIG>")
+string(STRIP "${CURRENT_BUILD_TYPE}" CURRENT_BUILD_TYPE)
+
 add_executable(${APP1} test/${APP1}.cxx)
-target_compile_definitions(${APP1} PRIVATE "APPNAME=\"${APP1}\"")
+target_compile_definitions(${APP1} PRIVATE "APPNAME=\"${APP1}\""
+                                   BUILD_TYPE="${CURRENT_BUILD_TYPE}"
+                                   CXX_FLAGS="${ALL_CXX_FLAGS}")
+
 target_link_libraries(${APP1} PRIVATE flterm_core)
 if (MSVC)
     set_target_properties(${APP1} PROPERTIES
@@ -76,7 +90,10 @@ else()
 endif()
 
 add_executable(${APP2} test/${APP2}.cxx)
-target_compile_definitions(${APP2} PRIVATE "APPNAME=\"${APP2}\"")
+target_compile_definitions(${APP2} PRIVATE "APPNAME=\"${APP2}\""
+                                   BUILD_TYPE="$<CONFIG>"
+                                   CXX_FLAGS="${ALL_CXX_FLAGS}")
+
 target_link_libraries(${APP2} PRIVATE flterm_core)
 if (MSVC)
     set_target_properties(${APP2} PROPERTIES

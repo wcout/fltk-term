@@ -87,7 +87,7 @@ void parse_command_line(int argc, char *argv[]) {
                 "-F name .. use font (optional append ::size)\n"
                 "-g WxH ... geometry width x height chars\n"
                 "-h n ..... use n history lines\n"
-                "-t ....... don't set TERM=xterm-256color\n");
+                "-t ....... don't set TERM=xterm-256color\n\n");
         fprintf(stderr, "git commit hash : %s\n", GIT_COMMIT_HASH);
         fprintf(stderr, "preferences file: %s\n", fl_getenv("FLTK_TERM_TABBED_PREFS"));
         exit(0);

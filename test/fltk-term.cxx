@@ -105,8 +105,9 @@ void parse_command_line(int argc, char *argv[]) {
                 "-g WxH ... geometry width x height chars\n"
                 "-h n ..... use n history lines\n"
                 "-s ....... don't show splash screen\n"
-                "-t ....... don't set TERM=xterm-256color\n");
+                "-t ....... don't set TERM=xterm-256color\n\n");
         fprintf(stderr, "git commit hash : %s\n", GIT_COMMIT_HASH);
+        fprintf(stderr, "build type      : %s (%s)\n", BUILD_TYPE, CXX_FLAGS);
         fprintf(stderr, "preferences file: %s\n", fl_getenv("FLTK_TERM_PREFS"));
         exit(0);
       }
@@ -180,6 +181,15 @@ const std::string create_splash(Fl_PTY_Terminal &term) {
 #include <FL/Fl_Slider.H>
 #include <FL/Fl_Group.H>
 
+
+class MyTerminal : public Fl_PTY_Terminal {
+public:
+  MyTerminal(int x, int y, int w, int h, const char *l = 0) : Fl_PTY_Terminal(x, y, w, h, l) {}
+  void search_dialog();
+  bool is_selection() const { return Fl_Terminal::is_selection(); }
+  bool alternate_buffer() const { return Fl_Terminal::alternate_buffer(); }
+};
+
 /**
   A scrollbar that changes the color of its handle
   during dragging to a user definable color.
@@ -234,7 +244,9 @@ public:
     return Inherited::handle(e);
   }
   void draw() override {
-    if (!value()) return; // don't draw when all down
+    Fl_Group *g = parent();
+    MyTerminal *term = static_cast<MyTerminal *>(g);
+    if (!value() && !term->alternate_buffer()) return; // don't draw when all down
     Fl_Scrollbar::draw();
   }
   void color(Fl_Color color, Fl_Color slider_color, Fl_Color slider_selection_color) {
@@ -260,14 +272,6 @@ private:
   Fl_Color slider_selection_color_;
   Fl_Color selection_color_;
   Fl_Color slider_hoover_color_;
-};
-
-class MyTerminal : public Fl_PTY_Terminal {
-public:
-  MyTerminal(int x, int y, int w, int h, const char *l = 0) : Fl_PTY_Terminal(x, y, w, h, l) {}
-  void search_dialog();
-  bool is_selection() const { return Fl_Terminal::is_selection(); }
-  bool alternate_buffer() const { return Fl_Terminal::alternate_buffer(); }
 };
 
 void MyTerminal::search_dialog() {
