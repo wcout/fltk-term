@@ -154,13 +154,15 @@ public:
     int rx, ry, rw, rh;
     tabs->client_area(rx, ry, rw, rh);
     FltkTerm *term = new FltkTerm(tabs->x() + rx, tabs->y() + ry, rw, rh);
-    term->Fl_Terminal::color(Args::color);
+    static const std::string ids[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+    const std::string &id = ids[term->lowest_free_child_id(tabs) - 1];
+    int c;
+    prefs.get(("color" + id).c_str(), c, Args::color);
+    term->Fl_Terminal::color(Fl_Color(c));
     if (Args::history_lines >= 0) {
       term->Fl_Terminal::history_lines(Args::history_lines);
     }
     tabs->insert(*term, tabs->value());
-    static const std::string ids[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
-    const std::string &id = ids[term->lowest_free_child_id(tabs) - 1];
     term->copy_label((std::string("FltkTerm ") + id).c_str());
     term->user_data((void*)id.c_str());
     tabs->value(term);
@@ -303,11 +305,16 @@ public:
         }
         return;
       }
-      case Fl_Terminal::FL_REASON_COLOR_CHANGE:    // background color changed
+      case Fl_Terminal::FL_REASON_COLOR_CHANGE: {  // background color changed
         scrollbar->color(color());
+        Fl_Tabs *tabs = (Fl_Tabs *)parent();
+        std::string id = (const char *)tabs->value()->user_data();
+        if (id != "+")
+          prefs.set(("color" + id).c_str(), (int)color());
 //        window()->color(color());
 //        window()->redraw();
         return;
+      }
       case Fl_Terminal::FL_REASON_SIZE_CHANGE: {   // terminal size changed by reset
         // terminal has now snapped to grid and is w() x h() size.
         // terminal is in tab client rect
@@ -396,7 +403,10 @@ int main(int argc, char** argv) {
   tabs->client_area(rx, ry, rw, rh);
   Fl_Group *add = new Fl_Group(tabs->x() + rx, tabs->y() + ry, rw, rh, "+");
   add->user_data((void*)"+");
-  add->selection_color(FL_YELLOW);
+  int c;
+  prefs.get("color+", c, FL_YELLOW);
+  add->selection_color((Fl_Color)c);
+  add->labelcolor(fl_contrast(FL_BLACK, (Fl_Color)c));
   add->end();
   FltkTerm *term = FltkTerm::new_terminal_tab(tabs);
 #if 0
