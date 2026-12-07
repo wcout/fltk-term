@@ -15,6 +15,8 @@ message(STATUS "FLTK version:  ${FLTK_VERSION}")
 message(STATUS "FLTK include:  ${FLTK_INCLUDE_DIRS}")
 message(STATUS "FLTK library:  ${FLTK_LIBRARIES}")
 
+add_compile_definitions(OPTIMIZE_ROW_DRAWING)
+
 # C++11
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -61,9 +63,18 @@ target_link_libraries(flterm_core PUBLIC fltk::fltk)
 set(APP1 fltk-term)
 set(APP2 fltk-term-tabbed)
 
+string(TOUPPER "${CMAKE_BUILD_TYPE}" BUILD_TYPE_UPPER)
+set(ALL_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${BUILD_TYPE_UPPER}}")
+string(STRIP "${ALL_CXX_FLAGS}" ALL_CXX_FLAGS)
+set(CURRENT_BUILD_TYPE "$<CONFIG>")
+string(STRIP "${CURRENT_BUILD_TYPE}" CURRENT_BUILD_TYPE)
+
 # NOTE: without 'WIN32' a console window for debug is open
 add_executable(${APP1} WIN32 ../test/${APP1}.cxx)
-target_compile_definitions(${APP1} PRIVATE "APPNAME=\"${APP1}\"")
+target_compile_definitions(${APP1} PRIVATE "APPNAME=\"${APP1}\""
+                                   BUILD_TYPE="${CURRENT_BUILD_TYPE}"
+                                   CXX_FLAGS="${ALL_CXX_FLAGS}")
+
 target_link_libraries(${APP1} PRIVATE flterm_core)
 set_target_properties(${APP1} PROPERTIES
     LINK_FLAGS "-static"
@@ -72,7 +83,10 @@ set_target_properties(${APP1} PROPERTIES
 
 # NOTE: without 'WIN32' a console window for debug is open
 add_executable(${APP2} WIN32 ../test/${APP2}.cxx)
-target_compile_definitions(${APP2} PRIVATE "APPNAME=\"${APP2}\"")
+target_compile_definitions(${APP2} PRIVATE "APPNAME=\"${APP2}\""
+                                   BUILD_TYPE="$<CONFIG>"
+                                   CXX_FLAGS="${ALL_CXX_FLAGS}")
+
 target_link_libraries(${APP2} PRIVATE flterm_core)
 set_target_properties(${APP2} PROPERTIES
     LINK_FLAGS "-static"

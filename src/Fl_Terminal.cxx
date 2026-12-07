@@ -572,6 +572,11 @@ bool Fl_Terminal::Cursor::is_rowcol(int drow,int dcol) const {
   return(drow == row_ && dcol == col_);
 }
 
+// Is cursor at display row?
+bool Fl_Terminal::Cursor::is_row(int drow) const {
+  return(drow == row_);
+}
+
 // Scroll (move) the cursor row up(+)/down(-) number of rows
 void Fl_Terminal::Cursor::scroll(int nrows) {
   row_ = MAX(row_ - nrows, 0);   // don't let (row_<0)
@@ -676,6 +681,7 @@ int Fl_Terminal::Utf8Char::bgcolor_index(void) const {
 //
 int Fl_Terminal::Utf8Char::pwidth(int cell_width) const {
   int W = int(fl_width(text_, len_) + 0.5);
+  if (!cell_width) return W;
   W += (cell_width - 1);   // adjust width to
   W /= cell_width;         // multiple of
   W *= cell_width;         // cell width
@@ -2763,7 +2769,7 @@ void Fl_Terminal::on_cursor_blink(bool reset/*=false*/) {
   if (count) {
     cursor_state_ = !cursor_state_;
     count--;
-    if (cursor_visible_ && !sync_) redraw();
+    if (cursor_visible_ && !sync_) damage(FL_DAMAGE_USER1);
   }
 }
 
@@ -4302,10 +4308,10 @@ static void curly_line(double x1, double y1, double x2, double y2,
 }
 
 // draw curly line dimensioned for current font
-static void draw_curly_line(int x, double y, int x1) {
+static void draw_curly_line(int x, double y, int x1, int n) {
   int w = x1 - x + 1;
   int h = fl_height();
-  curly_line(x, y, x1, y, (double)h / 16, 2, w);
+  curly_line(x, y, x1, y, (double)h / 16, n * 2, w);
 }
 
 /**
@@ -4350,6 +4356,31 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
       lastattr = u8c->attrib();
     }
     int pwidth = u8c->pwidth(current_style_->charwidth());
+
+    std::string str(u8c->text_utf8(), (size_t)u8c->length());
+    int swidth = pwidth;
+#ifdef OPTIMIZE_ROW_DRAWING
+    const Utf8Char *u8c2 = u8c;
+    u8c2++;
+    size_t off2 = off + 1;
+    int col = gcol;
+    for (col=gcol+1; col<end_col; col++, u8c2++, off2++) {
+      bool same = !u8c->is_char(' ') &&
+                  u8c->fgcolor()   == u8c2->fgcolor() &&
+                  u8c->bgcolor()   == u8c2->bgcolor() &&
+                  u8c->attrib()    == u8c2->attrib() &&
+                  u8c->charflags() == u8c2->charflags() &&
+                  bg[off]          == bg[off2] &&
+                  is_selection     == is_inside_selection(grow, col) &&
+                  is_cursor        == (cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, col) : 0) &&
+                  pwidth           == u8c2->pwidth(current_style_->charwidth() &&
+                  pwidth           == current_style_->charwidth());
+      if (same) {
+        str.append(u8c2->text_utf8(), u8c2->length());
+        swidth += pwidth;
+      } else break;
+    }
+#endif
     // DRAW CURSOR according to cursor type
     Fl_Color cbg(cursorbgcolor());
     if (is_cursor) {
@@ -4405,9 +4436,13 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
       lastattr = -1;                              // (ensure font reset on next iter)
     }
     // 3) Draw text for UTF-8 char. No need to draw spaces
+#ifdef OPTIMIZE_ROW_DRAWING
+    if (str[0] != ' ') fl_draw(str.c_str(), str.size(), X, baseline);
+#else
     if (!u8c->is_char(' ')) fl_draw(u8c->text_utf8(), u8c->length(), X, baseline);
+#endif
     // 4) Strike or underline?
-    if (u8c->attrib() & Fl_Terminal::STRIKEOUT) fl_line(X, strikeout_y, X+pwidth, strikeout_y);
+    if (u8c->attrib() & Fl_Terminal::STRIKEOUT) fl_line(X, strikeout_y, X+swidth, strikeout_y);
     if (u8c->attrib() & Fl_Terminal::UNDERLINE) {     // Handle underline:
       if (u8c->attrib() & Fl_Terminal::ULINE_COLR) {  // use underline color?
         fl_color(current_style_->underline_color[u8c->uline_colr_index()]);
@@ -4417,18 +4452,23 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
       if (u8c->attrib() & Fl_Terminal::ULINE_STYLE) { // styled underline?
         style = u8c->uline_style(); // 0=double, 1=curly, 2=dotted, 3=dashed
         switch(style) {
-          case 0: fl_line(X, underline_y - 1, X + pwidth, underline_y - 1); dy++; break;
-          case 1: draw_curly_line(X, underline_y + 1, X + pwidth); break;
+          case 0: fl_line(X, underline_y - 1, X + swidth, underline_y - 1); dy++; break;
+          case 1: draw_curly_line(X, underline_y + 1, X + swidth, swidth / pwidth); break;
           case 2: fl_line_style(FL_DOT); break;
           case 3: fl_line_style(FL_DASH); break;
         }
       }
       if (style != 1)
-        fl_line(X, underline_y + dy, X + pwidth, underline_y + dy);
+        fl_line(X, underline_y + dy, X + swidth, underline_y + dy);
       fl_line_style(0);
     }
     // Move to next char pixel position
-    X += pwidth;
+#ifdef OPTIMIZE_ROW_DRAWING
+    off  = --off2;
+    gcol = --col;
+    u8c  = --u8c2;
+#endif
+    X += swidth;
     off++;
   }
 }
@@ -4472,6 +4512,19 @@ void Fl_Terminal::draw(void) {
        (hscrollbar->visible() && hscrollbar->h() != Fl::scrollbar_size()))) {
     update_scrollbar();
   }
+  // Special redraw for blinking cursor, draws only the cursor row
+  if ((damage() & FL_DAMAGE_USER1) == FL_DAMAGE_USER1) {
+    const int rowheight = current_style_->fontheight();
+    fl_push_clip(scrn_.x(), scrn_.y()+cursor_.row()*rowheight, scrn_.w(), rowheight);
+    {
+      Fl_Group::draw();
+      int srow = disp_srow() - scrollbar->value();
+      draw_row(cursor_.row() + srow, scrn_.y()+cursor_.row()*rowheight);
+    }
+    fl_pop_clip();
+    return;
+  }
+
   // Draw group first, terminal last
   Fl_Group::draw();
   // Draw that little square between the scrollbars:

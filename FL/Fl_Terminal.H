@@ -566,6 +566,7 @@ protected:
     int  up(void)                { row_ = (row_>0) ? (row_-1) : 0; return row_; }
     int  down(void)              { return ++row_; }
     bool is_rowcol(int drow,int dcol) const;
+    bool is_row(int drow) const;
     void scroll(int nrows);
     void home(void) { row_ = 0; col_ = 0; }
     void style(int s) { style_ = s; }
@@ -616,7 +617,7 @@ protected:
     int bgcolor_index(void) const;
     // Return the length of this character in bytes (UTF-8 can be multibyte..)
     int length(void) const { return int(len_); }
-    int pwidth(int cell_width) const;
+    int pwidth(int cell_width = 0) const;
     // Clear the character to a 'space', charflags must be keept now!
     void clear(const CharStyle& style) { text_utf8(" ", 1, style); /*charflags_ = 0;*/ attrib_ = 0; }
     bool is_char(char c) const { return *text_ == c; }

@@ -15,6 +15,8 @@ message(STATUS "FLTK version:  ${FLTK_VERSION}")
 message(STATUS "FLTK include:  ${FLTK_INCLUDE_DIRS}")
 message(STATUS "FLTK library:  ${FLTK_LIBRARIES}")
 
+add_compile_definitions(OPTIMIZE_ROW_DRAWING)
+
 # C++11
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
