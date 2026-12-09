@@ -642,10 +642,10 @@ void Fl_PTY_Terminal::draw() {
   Fl_Terminal::draw();
   if (Fl::has_timeout(info_overlay_cb, this)) {
     // draw size information "overlay" during resize
-    fl_color(FL_BLACK);
-    fl_rectf(w() / 2 - 40, h() / 2 - 20, 80, 40);
+    fl_color(0x30303000);
+    fl_rounded_rectf(w() / 2 - 40, h() / 2 - 20, 80, 40, 10);
     fl_color(FL_WHITE);
-    fl_rect(w() / 2 - 40, h() / 2 - 20, 80, 40);
+    fl_rounded_rect(w() / 2 - 40, h() / 2 - 20, 80, 40, 10);
     fl_font(FL_COURIER, 16);
     char buf[50];
     snprintf(buf, sizeof(buf), "%dx%d", display_columns(), display_rows());

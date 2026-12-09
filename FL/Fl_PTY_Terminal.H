@@ -43,7 +43,7 @@ private:
   int handle_dnd(int event);
   int handle_paste(const std::string &text);
   static void resize_cb(void *d) { ((Fl_PTY_Terminal *)d)->resize_post_processing(); }
-  static void info_overlay_cb(void *d) {}
+  static void info_overlay_cb(void *d) { ((Fl_PTY_Terminal *)d)->redraw();}
   void resize_post_processing();
 protected:
   void write_pty(const char *buf_, size_t len);
