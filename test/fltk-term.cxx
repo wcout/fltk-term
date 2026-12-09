@@ -114,29 +114,32 @@ void parse_command_line(int argc, char *argv[]) {
       char o = argv[i][1];
       if (o == 'D') {
         color = 0x10101000; // dark mode
+        continue;
       }
-      test_arg(argv[i], 'l', log_);
-      test_arg(argv[i], 't', no_set_term);
-      test_arg(argv[i], 's', no_splash);
-      test_arg(argv[i], 'c', alt_colors);
+      if (test_arg(argv[i], 'l', log_)) continue;
+      if (test_arg(argv[i], 't', no_set_term)) continue;
+      if (test_arg(argv[i], 's', no_splash)) continue;
+      if (test_arg(argv[i], 'c', alt_colors)) continue;
       if (i + 1 < argc) { // options with parameter
         switch (o) {
           case 'h':
             if (argv[++i][0] >= '0' && argv[i][0] <= '9') {
               history_lines = atoi(argv[i]);
             }
-            break;
+            continue;
           case 'g':
             geometry(argv[++i], columns, rows);
-            break;
+            continue;
           case 'F':
             fontsize = set_font(argv[++i]);
-            break;
+            continue;
           case 'L':
             logfile = fopen(argv[++i], "w");
-            break;
+            continue;
         }
       }
+      fprintf(stderr, "Invalid option '%s'\n", argv[i]);
+      exit(-1);
     }
   }
 } //parse_command_line
