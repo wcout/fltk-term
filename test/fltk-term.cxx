@@ -291,6 +291,10 @@ void MyTerminal::search_dialog() {
   not_found->labelcolor(FL_RED);
   not_found->hide();
   not_found->align(FL_ALIGN_CENTER|FL_ALIGN_INSIDE);
+  std::string searchterm;
+  prefs.get("searchterm", searchterm, "");
+  input->value(searchterm.c_str());
+  input->insert_position(0, input->size());
   input->take_focus();
   input->when(FL_WHEN_ENTER_KEY|FL_WHEN_NOT_CHANGED);
   static int row, col;
@@ -325,6 +329,7 @@ void MyTerminal::search_dialog() {
   while (win->shown()) {
     Fl::wait();
   }
+  prefs.set("searchterm", ((Fl_Input *)win->child(0))->value());
   delete win;
   if (alternate_buffer()) clear_mouse_selection();
 }
