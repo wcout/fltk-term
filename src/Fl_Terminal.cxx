@@ -4436,11 +4436,12 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
       lastattr = -1;                              // (ensure font reset on next iter)
     }
     // 3) Draw text for UTF-8 char. No need to draw spaces
-#ifdef OPTIMIZE_ROW_DRAWING
-    if (str[0] != ' ') fl_draw(str.c_str(), str.size(), X, baseline);
-#else
-    if (!u8c->is_char(' ')) fl_draw(u8c->text_utf8(), u8c->length(), X, baseline);
-#endif
+    if (str[0] != ' ') {
+      int _baseline = u8c->pwidth() != current_style_->charwidth() ? // char not fitting to grid?
+                      baseline - (fl_descent() + 1) / 2 : // workaround an FLTK bug with replacement
+                      baseline;                           // fonts beeing drawn too low
+      fl_draw(str.c_str(), str.size(), X, _baseline);
+    }
     // 4) Strike or underline?
     if (u8c->attrib() & Fl_Terminal::STRIKEOUT) fl_line(X, strikeout_y, X+swidth, strikeout_y);
     if (u8c->attrib() & Fl_Terminal::UNDERLINE) {     // Handle underline:
@@ -4453,7 +4454,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
         style = u8c->uline_style(); // 0=double, 1=curly, 2=dotted, 3=dashed
         switch(style) {
           case 0: fl_line(X, underline_y - 1, X + swidth, underline_y - 1); dy++; break;
-          case 1: draw_curly_line(X, underline_y + 1, X + swidth, swidth / pwidth); break;
+          case 1: draw_curly_line(X, underline_y + 1, X + swidth, swidth / current_style_->charwidth()); break;
           case 2: fl_line_style(FL_DOT); break;
           case 3: fl_line_style(FL_DASH); break;
         }
