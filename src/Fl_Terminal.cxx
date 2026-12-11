@@ -4515,12 +4515,10 @@ void Fl_Terminal::draw(void) {
   // Special redraw for blinking cursor, draws only the cursor row
   if (damage() == FL_DAMAGE_USER1) {
     const int rowheight = current_style_->fontheight();
-    fl_push_clip(scrn_.x(), scrn_.y()+cursor_.row()*rowheight, scrn_.w(), rowheight);
-    {
-      Fl_Group::draw();
-      int srow = disp_srow() - scrollbar->value();
-      draw_row(cursor_.row() + srow, scrn_.y()+cursor_.row()*rowheight);
-    }
+    fl_push_clip(scrn_.x(), scrn_.y() + cursor_.row()*rowheight, scrn_.w(), rowheight);
+    Fl_Group::draw();
+    int srow = disp_srow() - scrollbar->value();
+    draw_row(cursor_.row() + srow, scrn_.y() + cursor_.row()*rowheight);
     fl_pop_clip();
     return;
   }
