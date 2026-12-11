@@ -551,7 +551,7 @@ int Fl_PTY_Terminal::handle(int event) {
         0xcccccc00, 0xdddddd00, 0xe0e0e000, 0xf0f0f000  // increasing light gray levels
       };
       static size_t current_bg_index = 0;
-      state & FL_SHIFT ? current_bg_index-- : current_bg_index++;
+      (state & FL_SHIFT) ? current_bg_index-- : current_bg_index++;
       if ((int)current_bg_index < 0) {
         current_bg_index = bg_colors.size() - 1;
       }

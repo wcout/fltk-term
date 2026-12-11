@@ -2223,7 +2223,6 @@ int Fl_Terminal::selection_text_len(void) const {
 const char* Fl_Terminal::selection_text(void) const {
   if (!is_selection()) return fl_strdup("");             // no selection? empty string
   // Allocate buff large enough for all UTF-8 chars
-  int   clen   = 0;                                      // char length
   int   buflen = selection_text_len();
   char *buf    = (char*)malloc(buflen+1);                // +1 for NULL
   char *bufp   = buf;
@@ -2232,7 +2231,7 @@ const char* Fl_Terminal::selection_text(void) const {
   int row,col;
   const Utf8Char *u8c = NULL;                            // start with NULL to begin walk
   while ((u8c = walk_selection(u8c, row, col))) {        // loop until end char reached
-    clen = u8c->length();                                // get char length
+    int clen = u8c->length();                            // get char length
     memcpy(bufp, u8c->text_utf8(), clen);                // append UTF-8 string to buffer
     // Handle ignoring trailing whitespace
     if (!u8c->is_char(' ')) nspc = bufp + clen;          // save end pos of last non-spc
@@ -4363,7 +4362,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
     const Utf8Char *u8c2 = u8c;
     u8c2++;
     size_t off2 = off + 1;
-    int col = gcol;
+    int col;
     for (col=gcol+1; col<end_col; col++, u8c2++, off2++) {
       bool same = !u8c->is_char(' ') &&
                   u8c->fgcolor()   == u8c2->fgcolor() &&
@@ -4514,7 +4513,7 @@ void Fl_Terminal::draw(void) {
     update_scrollbar();
   }
   // Special redraw for blinking cursor, draws only the cursor row
-  if ((damage() & FL_DAMAGE_USER1) == FL_DAMAGE_USER1) {
+  if (damage() == FL_DAMAGE_USER1) {
     const int rowheight = current_style_->fontheight();
     fl_push_clip(scrn_.x(), scrn_.y()+cursor_.row()*rowheight, scrn_.w(), rowheight);
     {
