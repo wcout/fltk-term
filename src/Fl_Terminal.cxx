@@ -4269,8 +4269,7 @@ void Fl_Terminal::draw_row_bg(int grow, int X, int Y, std::vector<Fl_Color> &bg)
     }
     // Draw only if color != 0xffffffff ('see through' color) or widget's own color().
     if (bg_col != NoColor && bg_col != Fl_Group::color()) {
-      fl_color(bg_col);
-      fl_rectf(X, bg_y, pwidth, bg_h);
+      fl_rectf(X, bg_y, pwidth, bg_h, bg_col);
       bg[off++] = bg_col;
     }
     else bg[off++] = Fl_Group::color();
@@ -4513,12 +4512,25 @@ void Fl_Terminal::draw(void) {
     update_scrollbar();
   }
   // Special redraw for blinking cursor, draws only the cursor row
+  // NOTE: FLTK with cairo drawing may leak 0.5 pixel outside the character grid,
+  //       so characters that fill the whole grid (e.g. block graphics) produce
+  //       a faint line below or above. Therefore we also draw the above and below
+  //       cursor row with a clipping rectangle 1px larger than the cursor row.
   if (damage() == FL_DAMAGE_USER1) {
     const int rowheight = current_style_->fontheight();
-    fl_push_clip(scrn_.x(), scrn_.y() + cursor_.row()*rowheight, scrn_.w(), rowheight);
-    Fl_Group::draw();
+    int cr = cursor_.row();
     int srow = disp_srow() - scrollbar->value();
-    draw_row(cursor_.row() + srow, scrn_.y() + cursor_.row()*rowheight);
+    int erow = srow + disp_rows();
+    bool above = cr > 0;                  // is a row above cursor row?
+    bool below = cr + 1 + srow < erow;    // is a row below cursor row?
+    int cy = scrn_.y() + cr * rowheight - above;
+    int ch = rowheight + above + below;
+    fl_push_clip(scrn_.x(), cy, scrn_.w(), ch);
+    // draw widget background
+    fl_rectf(scrn_.x(), cy, scrn_.w(), ch, color());
+    // draw above/cursor/below row
+    for (int row = cr - above; row <= cr + below; row++)
+      draw_row(row + srow, scrn_.y() + row * rowheight);
     fl_pop_clip();
     return;
   }
