@@ -4526,11 +4526,13 @@ void Fl_Terminal::draw(void) {
     int cy = scrn_.y() + cr * rowheight - above;
     int ch = rowheight + above + below;
     fl_push_clip(scrn_.x(), cy, scrn_.w(), ch);
-    // draw widget background
-    fl_rectf(scrn_.x(), cy, scrn_.w(), ch, color());
-    // draw above/cursor/below row
-    for (int row = cr - above; row <= cr + below; row++)
-      draw_row(row + srow, scrn_.y() + row * rowheight);
+    {
+      // draw widget background
+      fl_rectf(scrn_.x(), cy, scrn_.w(), ch, color());
+      // draw above/cursor/below row
+      for (int row = cr - above; row <= cr + below; row++)
+        draw_row(row + srow, scrn_.y() + row * rowheight);
+    }
     fl_pop_clip();
     return;
   }
