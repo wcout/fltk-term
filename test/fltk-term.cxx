@@ -191,6 +191,7 @@ public:
   void search_dialog();
   bool is_selection() const { return Fl_Terminal::is_selection(); }
   bool alternate_buffer() const { return Fl_Terminal::alternate_buffer(); }
+  bool scroll_region_set() const { return Fl_Terminal::scroll_region_set(); }
 };
 
 /**
@@ -362,7 +363,7 @@ static void context_menu(MyTerminal *term) {
   Fl_Menu_Item menu[10];
   menu[0].text = 0;
   menu->add(" Search history...", 0, (Fl_Callback *)search_dialog_cb);
-  if (term->is_selection() && !term->alternate_buffer()) {
+  if (term->is_selection()) {
     menu->add(" Save selection...", 0, (Fl_Callback *)save_selection_cb);
   }
   fl_cursor(FL_CURSOR_DEFAULT);
@@ -436,6 +437,20 @@ int main(int argc, char** argv) {
   term.resize(BORDER, BORDER, term_w, term_h); // resize to full window size
   win.end();
   win.show(/*argc, argv*/);
+  win.callback([](Fl_Widget *wgt, void *d) { // window close callback
+    // poor mans check, if terminals might run a process currently
+    Fl_Window *win  = (Fl_Window *)wgt;
+    MyTerminal *term = (MyTerminal *)d;
+    // if a terminal application uses the alternate buffer or a scroll region
+    // the terminal is definitely not idling currenty...
+    if (term->alternate_buffer() || term->scroll_region_set()) {
+      fl_message_title(APPNAME);
+      fl_alert("There are open processes.\n");
+      return; // don't close window
+    }
+    // close window
+    win->hide();
+  }, &term);
 
   ::printf("PTTY %d x %d\n", term.display_columns(), term.display_rows());
 
@@ -526,7 +541,7 @@ int main(int argc, char** argv) {
 #else // HAS_PSEUDO_CONSOLE
 #include <FL/fl_ask.H>
 int main() {
-  fl_message_title("fltk_term");
+  fl_message_title(APPNAME);
   fl_alert("WIN32 version not supported!\n(need WIN10/6 or higher)");
 }
 #endif
