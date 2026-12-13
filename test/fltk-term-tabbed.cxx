@@ -481,7 +481,7 @@ int main(int argc, char** argv) {
 #else // HAS_PSEUDO_CONSOLE
 #include <FL/fl_ask.H>
 int main() {
-  fl_message_title("fltk_term");
+  fl_message_title(APPNAME);
   fl_alert("WIN32 version not supported!\n(need WIN10/6 or higher)");
 }
 #endif

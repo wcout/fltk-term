@@ -4346,7 +4346,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
   for (int gcol=start_col; gcol<end_col; gcol++,u8c++) {  // walk the columns
     const int &dcol = gcol;                               // dcol and gcol are the same
     // Are we drawing the cursor? Only if inside display
-    is_cursor = cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, dcol) : 0;
+    is_cursor = cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, dcol) : false;
     is_selection = is_inside_selection(grow, gcol);
     // Attribute changed since last char?
     if (u8c->attrib() != lastattr) {
@@ -4362,6 +4362,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
     u8c2++;
     size_t off2 = off + 1;
     int col;
+    str.reserve(256);
     for (col=gcol+1; col<end_col; col++, u8c2++, off2++) {
       bool same = !u8c->is_char(' ') &&
                   u8c->fgcolor()   == u8c2->fgcolor() &&
@@ -4370,7 +4371,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
                   u8c->charflags() == u8c2->charflags() &&
                   bg[off]          == bg[off2] &&
                   is_selection     == is_inside_selection(grow, col) &&
-                  is_cursor        == (cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, col) : 0) &&
+                  is_cursor        == (cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, col) : false) &&
                   pwidth           == u8c2->pwidth(current_style_->charwidth() &&
                   pwidth           == current_style_->charwidth());
       if (same) {
@@ -4407,7 +4408,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
         }
         if (Fl::compose_state) {                             // indicate compose state
            fl_color(fl_contrast(0x00ff0000, fl_color()));    // with green
-           fl_rect(cx + 1, cy + 1, cw - 2, ch - 2);          // inset box
+           fl_circle(cx + cw/2, cy + ch/2, cw/2 - 1);        // inset circle
         }
       } else fl_rect(cx, cy, cw, ch);
     }
@@ -4429,10 +4430,13 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
     else if (is_selection) fg = fl_contrast(fg, bg[off]);    // ensure it has enough contrast to row bg
     fl_color(fg);
     // 2) Font for text - already set by u8c->fl_font_set() in the above
+#if 0
+// NOTE: @wcout does not look really good - removed
     if (is_cursor && cursor_.style() <= 2) {      // only for block cursor type:
       fl_font(fl_font()|FL_BOLD, fl_size());      // force text under cursor BOLD
       lastattr = -1;                              // (ensure font reset on next iter)
     }
+#endif
     // 3) Draw text for UTF-8 char. No need to draw spaces
     if (str[0] != ' ') {
       int _baseline = u8c->pwidth() != current_style_->charwidth() ? // char not fitting to grid?
@@ -4645,7 +4649,7 @@ int Fl_Terminal::handle_selection(int e) {
   bool gcr = false;
   bool is_rowcol = (xy_to_glob_rowcol(Fl::event_x(), Fl::event_y(), grow, gcol, gcr) > 0)
                    ? true : false;
-  if (mouse_mode_) {
+  if (mouse_mode_ && !Fl::event_state(FL_SHIFT|FL_CTRL|FL_ALT)) {
      char buf[40];
      int button = clamp(Fl::event_button() - 1, 0, 2);
      snprintf(buf, sizeof(buf), "\033[<%d;%d;%d%c", (e == FL_DRAG ? 32 + button : button), gcol+1, grow-disp_srow()+1, ((e == FL_PUSH || e == FL_DRAG) ? 'M' : 'm'));
