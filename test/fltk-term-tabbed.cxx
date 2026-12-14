@@ -64,16 +64,13 @@ void parse_command_line(int argc, char *argv[]) {
       H = h;
     }
   };
-  auto set_font =[&](const char *font) ->int {
+  auto get_font =[&](const char *font) ->int {
     Args::fontname = font;
     int fontsize = 0;
     size_t pos;
     if ((pos = Args::fontname.find("::")) != std::string::npos) {
       fontsize = atoi(&Args::fontname.c_str()[pos + 2]);
       Args::fontname.erase(pos);
-    }
-    if (Args::fontname.size()) {
-      Fl::set_font(FL_COURIER, Args::fontname.c_str());
     }
     return fontsize;
   };
@@ -109,7 +106,7 @@ void parse_command_line(int argc, char *argv[]) {
             geometry(argv[++i], Args::COLS, Args::ROWS);
             break;
           case 'F':
-            Args::fontsize = set_font(argv[++i]);
+            Args::fontsize = get_font(argv[++i]);
             break;
         }
       }
@@ -373,6 +370,10 @@ int main(int argc, char** argv) {
     setenv("TERM", "xterm-256color", 1);
   }
 #endif
+  if (Args::fontname.size()) {
+    Fl::set_font(FL_COURIER, Args::fontname.c_str());
+  }
+
   // 1) determine tabs ry
   int rx, ry, rw, rh;
   Fl_Tabs *tabs = new Fl_Tabs(0, 0, 100, 100);
