@@ -186,9 +186,10 @@ class MyTerminal : public Fl_PTY_Terminal {
 public:
   MyTerminal(int x, int y, int w, int h, const char *l = 0) : Fl_PTY_Terminal(x, y, w, h, l) {}
   void search_dialog();
-  bool is_selection() const { return Fl_Terminal::is_selection(); }
   bool alternate_buffer() const { return Fl_Terminal::alternate_buffer(); }
   bool scroll_region_set() const { return Fl_Terminal::scroll_region_set(); }
+  void save_selection();
+  void show_context_menu();
 };
 
 /**
@@ -347,16 +348,10 @@ void MyTerminal::search_dialog() {
   if (alternate_buffer()) clear_mouse_selection();
 }
 
-static void search_dialog_cb(Fl_Widget *wgt, void *d) {
-  MyTerminal *term = static_cast<MyTerminal *>(d);
-  term->search_dialog();
-}
-
-static void save_selection_cb(Fl_Widget *wgt, void *d) {
-  MyTerminal *term = static_cast<MyTerminal *>(d);
+void MyTerminal::save_selection() {
   const char *name = fl_file_chooser("Save selection to:", "*.txt", "selection.txt", true);
   if (name) {
-     const char *s = term->selection_text();
+     const char *s = selection_text();
      std::string sel(s);
      free((void *)s);
      if (sel.size() && !std::all_of(sel.begin(), sel.end(),
@@ -371,17 +366,21 @@ static void save_selection_cb(Fl_Widget *wgt, void *d) {
   }
 }
 
-static void context_menu(MyTerminal *term) {
-  Fl_Menu_Item menu[10];
+void MyTerminal::show_context_menu() {
+  static Fl_Menu_Item menu[10];
   menu[0].text = 0;
-  menu->add(" Search history...", 0, (Fl_Callback *)search_dialog_cb);
-  if (term->is_selection()) {
-    menu->add(" Save selection...", 0, (Fl_Callback *)save_selection_cb);
+  menu->add(" Search history...", 0, [](Fl_Widget *wgt, void *d) {
+    (static_cast<MyTerminal *>(d))->search_dialog();
+  }, this);
+  if (is_selection()) {
+    menu->add(" Save selection...", 0, [](Fl_Widget *wgt, void *d) {
+      ((MyTerminal *)d)->save_selection();
+      }, this);
   }
   fl_cursor(FL_CURSOR_DEFAULT);
   const Fl_Menu_Item *m = menu->popup(Fl::event_x(), Fl::event_y());
   if (m) {
-    m->do_callback(0, term);
+    m->do_callback(0, this);
   }
 }
 
@@ -495,7 +494,7 @@ int main(int argc, char** argv) {
         return;
       case Fl_PTY_Terminal::FL_REASON_RIGHT_MOUSE:
         Fl::add_timeout(0., [](void *d) {
-          context_menu(static_cast<MyTerminal *>(d));
+          (static_cast<MyTerminal *>(d))->show_context_menu();
         }, term);
         return;
       default:                                     // ANSI command not implemented
