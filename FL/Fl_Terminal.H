@@ -597,6 +597,14 @@ protected:
     Utf8Char(const Utf8Char &o) = default;
     ~Utf8Char(void) = default;                  // dtor
     Utf8Char& operator=(const Utf8Char& o) = default;
+    inline bool operator==(const Utf8Char& o) const {
+      // fast inline method to test if 'o' can be drawn with same style as this one
+      return text_[0]   != ' '        &&
+             fgcolor_   == o.fgcolor_ &&
+             bgcolor_   == o.bgcolor_ &&
+             attrib_    == o.attrib_  &&
+             charflags_ == o.charflags_;
+    }
     inline int max_utf8() const { return max_utf8_; }
     void text_utf8(const char *text, int len, const CharStyle& style);
     void text_ascii(char c, const CharStyle& style);
@@ -1239,6 +1247,7 @@ public:
 
   // API: Text font/size/color
   void  textfont(Fl_Font val);
+  bool  textfont(const char *name);
   void  textsize(Fl_Fontsize val);
   void  textcolor(Fl_Color val);
   void  color(Fl_Color val);

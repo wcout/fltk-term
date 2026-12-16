@@ -276,19 +276,33 @@ private:
 };
 
 void MyTerminal::search_dialog() {
+  class MyInput : public Fl_Input {
+  public:
+    MyInput(int x, int y, int w, int h, const char *l=0) : Fl_Input(x, y, w, h, l) {}
+    void draw() override {
+      Fl_Input::draw();
+      if (Fl::focus() == this) {
+        fl_color(FL_SELECTION_COLOR);
+        fl_rect(x(), y(), w(), h());
+      }
+    }
+  };
   static const int W = 370;
   static const int H = 100;
   Fl_Double_Window *win = new Fl_Double_Window(W, H, "Search history");
-  Fl_Input *input = new Fl_Input(60, 10, 300, 26, "Search:");
-  Fl_Button *up   = new Fl_Button(60, 60, 130, 30, "@8->");
-  Fl_Button *down = new Fl_Button(230, 60, 130, 30, "@2->");
-  input->tooltip("Give a search string - Enter searches upwards");
+  Fl_Input *input = new MyInput(60, 10, 300, 26, "Search:");
+  Fl_Button *up   = new Fl_Button(180, 60, 80, 30, "@8->");
+  Fl_Button *down = new Fl_Button(280, 60, 80, 30, "@2->");
+  input->tooltip("Supply a search string - Enter searches upwards");
   up->selection_color(FL_SELECTION_COLOR);
   down->selection_color(FL_SELECTION_COLOR);
-  Fl_Box *not_found = new Fl_Box(60, 35, 300, 26, "Not found!");
+  Fl_Box *not_found = new Fl_Box(60, 38, 300, 26, "Not found!");
   not_found->labelcolor(FL_RED);
   not_found->hide();
-  not_found->align(FL_ALIGN_CENTER|FL_ALIGN_INSIDE);
+  not_found->align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE);
+  Fl_Check_Button *cs = new Fl_Check_Button(10, 60, 60, 30, "Case");
+  cs->selection_color(FL_SELECTION_COLOR);
+  cs->tooltip("Use case sensitive compare");
   std::string searchterm;
   prefs.get("searchterm", searchterm, "");
   input->value(searchterm.c_str());
@@ -302,10 +316,11 @@ void MyTerminal::search_dialog() {
     MyTerminal *term = static_cast<MyTerminal *>(d);
     Fl_Input *input = (Fl_Input *)(wgt->window()->child(0));
     if (!input->value()[0]) return;
+    bool case_sensitive = ((Fl_Check_Button *)input->window()->child(4))->value();
     ((Fl_Button *)wgt)->value(1);
     wgt->redraw();
     Fl::wait();
-    term->search(input->value(), row, col, direction) ?
+    term->search(input->value(), row, col, direction, case_sensitive) ?
       input->window()->child(3)->hide() : input->window()->child(3)->show();
     ((Fl_Button *)wgt)->value(0);
   };
@@ -396,7 +411,7 @@ int main(int argc, char** argv) {
 
   // Replaces standard 3D up/down boxes with flat equivalents globally
   Fl::background(240, 240, 240);
-  Fl::set_color(FL_SELECTION_COLOR, 0x72, 0x9f, 0xcf);
+  Fl::set_color(FL_SELECTION_COLOR, 0x0d, 0x5b, 0xae);
   Fl::set_boxtype(FL_UP_BOX, FL_BORDER_BOX);
   Fl::set_boxtype(FL_DOWN_BOX, FL_BORDER_BOX);
   Fl::set_boxtype(FL_THIN_UP_BOX, FL_BORDER_BOX);
@@ -415,7 +430,7 @@ int main(int argc, char** argv) {
   term.snap(true); // allow 'snap to character grid'
   term.logging(log_, logfile ? logfile : stderr);
   if (fontname.size()) {
-    Fl::set_font(FL_COURIER, fontname.c_str());
+    term.textfont(fontname.c_str());
   }
   term.textsize(fontsize > 0 ? fontsize : 18);
   term.hscrollbar_style(Fl_Terminal::SCROLLBAR_OFF);

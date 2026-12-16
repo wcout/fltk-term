@@ -60,7 +60,7 @@ public:
   int handle(int event) override;
   void toggle_default_colors();
   void resize(int X, int Y, int W, int H) override;
-  bool search(const char *needle, int &row, int &col, bool down = true);
+  bool search(std::string needle, int &row, int &col, bool down = true, bool case_sensitive = true);
   void command(const char *cmd_);
   void logging(int level, FILE *logfile = stderr) {
     log_ = level;

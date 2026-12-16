@@ -732,9 +732,17 @@ void Fl_PTY_Terminal::command(const char *cmd) {
   write_pty("\n", 1);
 }
 
-bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) {
-  //fprintf(stderr, "Fl_PTY_Terminal::search %s (%s), row=%d, col=%d\n", (down ? "down" : "up"), needle, row, col);
-  if (!needle || !needle[0]) return false;
+bool Fl_PTY_Terminal::search(std::string needle, int &row, int &col, bool down, bool case_sensitive) {
+  auto toupper = [](std::string &s) -> std::string& {
+    char *buf = new char[s.size() * 3];
+    int bytes = fl_utf_toupper((const unsigned char*)s.c_str(), s.size(), buf);
+    s = std::string(buf, bytes);
+    delete[] buf;
+    return s;
+  };
+  if (needle.empty()) return false;
+  if (!case_sensitive) toupper(needle);
+  //fprintf(stderr, "Fl_PTY_Terminal::search %s (%s), row=%d, col=%d\n", (down ? "down" : "up"), needle.c_str(), row, col);
   // get the complete terminal text
   const char *temp = text();
   std::string t(temp);
@@ -743,7 +751,8 @@ bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) 
   // create a string vector with each text line
   size_t pos;
   while ((pos = t.find('\n')) != std::string::npos) {
-    vt.emplace_back(t.substr(0, pos));
+    std::string s(t.substr(0, pos));
+    vt.emplace_back(case_sensitive ? s : toupper(s));
     t.erase(0, pos + 1);
   }
   if (t.size()) vt.push_back(t);
@@ -813,7 +822,7 @@ bool Fl_PTY_Terminal::search(const char *needle, int &row, int &col, bool down) 
     }
   }
   if (found) {
-    //fprintf(stderr, "found '%s' at %d/%d (0-based)\n", needle, row, col);
+    //fprintf(stderr, "found '%s' at %d/%d (0-based)\n", needle.c_str(), row, col);
     //fprintf(stderr, "=>  '%s [%s]'\n", vt[row].c_str(), &vt[row].c_str()[col]);
     std::string s(vt[row].substr(), 0, col);
     // the found index must be converted into a UTF8 column

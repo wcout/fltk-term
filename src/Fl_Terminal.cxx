@@ -1703,6 +1703,40 @@ void Fl_Terminal::textfont(Fl_Font val) {
 }
 
 /**
+  Try to set the font used for all text displayed in the terminal
+  to a font named 'name'.
+
+  If this font is found in the font list (exact match) and is a
+  monospaced font it is used as new textfont.
+*/
+bool Fl_Terminal::textfont(const char *name) {
+  auto check_mono_font = [](Fl_Font val) -> bool {
+    // simple check if font is monospaced
+    static const std::string text("MMii .. != === !"); // includes ligatures!
+    fl_font(val, 16);
+    int w = fl_width(text.c_str());
+    bool is_mono = (w / text.size() == fl_width("_"));
+    return is_mono;
+  };
+
+  int nfonts = Fl::set_fonts();
+  for (int i = 0; i < nfonts; i++) {
+    std::string human_name = Fl::get_font_name(i, nullptr);
+    //fprintf(stderr, "%04d: '%s'\n", i, human.c_str());
+    if (human_name == name) {
+      if (check_mono_font(i)) {
+        textfont(i);
+        return true;
+      }
+      fprintf(stderr, "Font '%s' is not monospaced!\n", name);
+      return false;
+    }
+  }
+  fprintf(stderr, "Font '%s' not found!\n", name);
+  return false;
+}
+
+/**
   Sets the font size used for all text displayed in the terminal.
 
   This affects all existing text (in display and history) as well
@@ -4364,16 +4398,12 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
     int col;
     str.reserve(256);
     for (col=gcol+1; col<end_col; col++, u8c2++, off2++) {
-      bool same = !u8c->is_char(' ') &&
-                  u8c->fgcolor()   == u8c2->fgcolor() &&
-                  u8c->bgcolor()   == u8c2->bgcolor() &&
-                  u8c->attrib()    == u8c2->attrib() &&
-                  u8c->charflags() == u8c2->charflags() &&
-                  bg[off]          == bg[off2] &&
-                  is_selection     == is_inside_selection(grow, col) &&
-                  is_cursor        == (cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, col) : false) &&
-                  pwidth           == u8c2->pwidth(current_style_->charwidth() &&
-                  pwidth           == current_style_->charwidth());
+      bool same = *u8c         == *u8c2    &&
+                  bg[off]      == bg[off2] &&
+                  is_selection == is_inside_selection(grow, col) &&
+                  is_cursor    == (cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, col) : false) &&
+                  pwidth       == u8c2->pwidth(current_style_->charwidth() &&
+                  pwidth       == current_style_->charwidth());
       if (same) {
         str.append(u8c2->text_utf8(), u8c2->length());
         swidth += pwidth;
