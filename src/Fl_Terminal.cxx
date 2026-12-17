@@ -681,7 +681,8 @@ int Fl_Terminal::Utf8Char::bgcolor_index(void) const {
 //
 int Fl_Terminal::Utf8Char::pwidth(int cell_width) const {
   int W = int(fl_width(text_, len_) + 0.5);
-  if (!cell_width) return W;
+  if (!cell_width || cell_width == W) return W;
+//  fprintf(stderr, "'%s' width %d (%d)\n", std::string(text_, len_).c_str(), W, cell_width);
   W += (cell_width - 1);   // adjust width to
   W /= cell_width;         // multiple of
   W *= cell_width;         // cell width
@@ -4402,8 +4403,8 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
                   bg[off]      == bg[off2] &&
                   is_selection == is_inside_selection(grow, col) &&
                   is_cursor    == (cursor_visible_ && cursor_state_ && inside_display ? cursor_.is_rowcol(drow-scrollval, col) : false) &&
-                  pwidth       == u8c2->pwidth(current_style_->charwidth() &&
-                  pwidth       == current_style_->charwidth());
+                  pwidth       == u8c2->pwidth(current_style_->charwidth()) &&
+                  pwidth       == current_style_->charwidth();
       if (same) {
         str.append(u8c2->text_utf8(), u8c2->length());
         swidth += pwidth;
@@ -4437,7 +4438,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
             fl_rectf(cx, cy, 1, ch); break;                  // VERTICAL LINE
         }
         if (Fl::compose_state) {                             // indicate compose state
-           fl_color(fl_contrast(0x00ff0000, fl_color()));    // with green
+           fl_color(fl_contrast(0x00aa0000, fl_color()));    // with green
            fl_circle(cx + cw/2, cy + ch/2, cw/2 - 1);        // inset circle
         }
       } else fl_rect(cx, cy, cw, ch);
@@ -4469,10 +4470,15 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
 #endif
     // 3) Draw text for UTF-8 char. No need to draw spaces
     if (str[0] != ' ') {
+#if 0
+// NOTE: test, works for chinese etc., but not for emojiis - removed
       int _baseline = u8c->pwidth() != current_style_->charwidth() ? // char not fitting to grid?
                       baseline - (fl_descent() + 1) / 2 : // workaround an FLTK bug with replacement
                       baseline;                           // fonts beeing drawn too low
       fl_draw(str.c_str(), str.size(), X, _baseline);
+#else
+      fl_draw(str.c_str(), str.size(), X, baseline);
+#endif
     }
     // 4) Strike or underline?
     if (u8c->attrib() & Fl_Terminal::STRIKEOUT) fl_line(X, strikeout_y, X+swidth, strikeout_y);
