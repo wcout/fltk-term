@@ -600,6 +600,7 @@ protected:
     inline bool operator==(const Utf8Char& o) const {
       // fast inline method to test if 'o' can be drawn with same style as this one
       return text_[0]   != ' '        &&
+             o.text_[0] != ' '        &&
              fgcolor_   == o.fgcolor_ &&
              bgcolor_   == o.bgcolor_ &&
              attrib_    == o.attrib_  &&

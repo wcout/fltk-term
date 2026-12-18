@@ -3320,7 +3320,6 @@ void Fl_Terminal::handle_escseq(char c) {
           do_callback(this, (void *)buf, (Fl_Callback_Reason)FL_REASON_NOT_IMPL_PRIV);
         }
       }
-      return;
     } else if (escseq.buf()[2] == '<') {
         goto not_implemented; // ignore artefact from ESC[< button;X;Y;M/m mouse report mode
     }
@@ -4477,6 +4476,7 @@ void Fl_Terminal::draw_row(int grow, int Y) const {
                       baseline;                           // fonts beeing drawn too low
       fl_draw(str.c_str(), str.size(), X, _baseline);
 #else
+      //fprintf(stderr, "fl_draw(%s)\n", std::string(str.c_str(), str.size()).c_str());
       fl_draw(str.c_str(), str.size(), X, baseline);
 #endif
     }
